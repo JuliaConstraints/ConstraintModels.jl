@@ -1,7 +1,7 @@
 name = "ConstraintModels"
 uuid = "841a6ec5-cac3-4c42-9a0a-4b21c9553698"
 authors = ["Jean-Francois Baffier"]
-version = "0.3.0"
+version = "0.3.1"
 
 [deps]
 CBLS = "a3809bfe-37bb-4d48-a667-bac4c6be8d90"
@@ -15,16 +15,16 @@ MathOptInterface = "b8f27783-ece8-5eb3-8dc8-9495eed66fee"
 TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 
 [compat]
-CBLS = "0.2"
-ConstraintDomains = "0.4"
-Constraints = "0.5"
+CBLS = "0.2.4"
+ConstraintDomains = "0.4.2"
+Constraints = "0.5.12"
 Dictionaries = "0.3, 0.4"
 EzXML = "1"
 JuMP = "1"
-LocalSearchSolvers = "0.4"
+LocalSearchSolvers = "0.4.12"
 MathOptInterface = "1"
 TestItems = "1"
-julia = "1.12"
+julia = "1.13"
 
 [extras]
 Test = "8dfed614-e22c-5e08-85e1-65c5234f0b40"
