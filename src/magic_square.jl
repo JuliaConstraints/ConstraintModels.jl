@@ -7,11 +7,11 @@ function magic_square(n, ::Val{:JuMP})
     @constraint(model, vec(X) in AllDifferent())
 
     for i in 1:n
-        @constraint(model, X[i, :] in AllEqual(; val=magic_constant))
-        @constraint(model, X[:, i] in AllEqual(; val=magic_constant))
+        @constraint(model, X[i, :] in CBLS.Sum(; val=magic_constant))
+        @constraint(model, X[:, i] in CBLS.Sum(; val=magic_constant))
     end
-    @constraint(model, [X[i, i] for i in 1:n] in AllEqual(; val=magic_constant))
-    @constraint(model, [X[i, n+1-i] for i in 1:n] in AllEqual(; val=magic_constant))
+    @constraint(model, [X[i, i] for i in 1:n] in CBLS.Sum(; val=magic_constant))
+    @constraint(model, [X[i, n+1-i] for i in 1:n] in CBLS.Sum(; val=magic_constant))
 
     return model, X
 end

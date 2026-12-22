@@ -1,3 +1,12 @@
 [deps]
 ConstraintModels = "841a6ec5-cac3-4c42-9a0a-4b21c9553698"
 Documenter = "e30172f5-a6a5-5a46-863b-614d45cd2de4"
+Constraints = "30f324ab-b02d-43f0-b619-e131c61659f7"
+
+[sources]
+ConstraintModels = {path = ".."}
+
+[compat]
+Constraints = "1"
+Documenter = "1"
+julia = "1.12"

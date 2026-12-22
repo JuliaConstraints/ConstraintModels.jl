@@ -1,0 +1,112 @@
+schema_version = "perfchecker-scenario-catalog/1"
+root = "."
+
+[[scenarios]]
+id = "timetable-construct-8"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "construct"
+size = 8
+
+[[scenarios]]
+id = "timetable-evaluate-8"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "evaluate"
+size = 8
+
+[[scenarios]]
+id = "timetable-rebuild-8"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "rebuild"
+size = 8
+
+[[scenarios]]
+id = "timetable-candidate-8"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "candidate"
+size = 8
+
+[[scenarios]]
+id = "timetable-commit-rollback-8"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "commit_rollback"
+size = 8
+
+[[scenarios]]
+id = "timetable-construct-64"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "construct"
+size = 64
+
+[[scenarios]]
+id = "timetable-evaluate-64"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "evaluate"
+size = 64
+
+[[scenarios]]
+id = "timetable-rebuild-64"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "rebuild"
+size = 64
+
+[[scenarios]]
+id = "timetable-candidate-64"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "candidate"
+size = 64
+
+[[scenarios]]
+id = "timetable-commit-rollback-64"
+source = "timetable.jl"
+factory = "TimetableCases.make_case"
+requirements = ["ConstraintModels", "Constraints"]
+repeatable = true
+collectors = ["benchmark", "chairmark", "profile_alloc"]
+[scenarios.parameters]
+operation = "commit_rollback"
+size = 64
