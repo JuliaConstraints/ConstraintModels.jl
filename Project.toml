@@ -14,6 +14,10 @@ LocalSearchSolvers = "2b10edaa-728d-4283-ac71-07e312d6ccf3"
 MathOptInterface = "b8f27783-ece8-5eb3-8dc8-9495eed66fee"
 TestItems = "1c621080-faea-4a02-84b6-bbd5e436b8fe"
 
+[sources]
+CBLS = {url = "https://github.com/JuliaConstraints/CBLS.jl.git", rev = "dev"}
+LocalSearchSolvers = {url = "https://github.com/JuliaConstraints/LocalSearchSolvers.jl.git", rev = "dev"}
+
 [compat]
 CBLS = "1"
 ConstraintDomains = "1"
