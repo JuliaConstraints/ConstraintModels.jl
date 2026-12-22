@@ -6,19 +6,24 @@ DocMeta.setdocmeta!(ConstraintModels, :DocTestSetup, :(using ConstraintModels); 
 makedocs(;
     modules=[ConstraintModels],
     authors="Jean-Francois Baffier",
-    repo="https://github.com/JuliaConstraints/ConstraintModels.jl/blob/{commit}{path}#{line}",
+    remotes=nothing,
+    root=@__DIR__,
     sitename="ConstraintModels.jl",
     format=Documenter.HTML(;
+        edit_link=nothing, repolink=nothing,
         prettyurls=get(ENV, "CI", "false") == "true",
         canonical="https://JuliaConstraints.github.io/ConstraintModels.jl",
         assets=String[],
     ),
     pages=[
         "Home" => "index.md",
+        "Timetable updates" => "timetables.md",
     ],
 )
 
-deploydocs(;
-    repo="github.com/JuliaConstraints/ConstraintModels.jl",
-    devbranch="main",
-)
+if get(ENV, "CI", "false") == "true"
+    deploydocs(;
+        repo="github.com/JuliaConstraints/ConstraintModels.jl",
+        devbranch="main",
+    )
+end

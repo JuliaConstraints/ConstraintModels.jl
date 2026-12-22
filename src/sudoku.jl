@@ -8,11 +8,11 @@ function sudoku(n, start, ::Val{:raw})
     if isnothing(start)
         foreach(_ -> variable!(m, d), 1:(N^2))
     else
-        foreach(((x, v),) -> variable!(m, 1 ≤ v ≤ N ? domain(v) : d), pairs(start))
+        foreach(((x, v),) -> variable!(m, 1 ≤ v ≤ N ? domain(Int(v)) : d), pairs(start))
     end
 
 
-    e = (x; kargs...) -> error_f(USUAL_CONSTRAINTS[:all_different])(x; kargs...)
+    e = (x; kargs...) -> Constraints.penalty_f(USUAL_CONSTRAINTS[:all_different])(x; kargs...)
 
     # Add constraints: line, columns; blocks
     foreach(i -> constraint!(m, e, (i*N+1):((i+1)*N)), 0:(N-1))
@@ -35,37 +35,29 @@ end
 
 function sudoku(n, start, ::Val{:MOI})
     N = n^2
-    m = Optimizer()
-    MOI.add_variables(m, N^2)
-
-    # Add domain to variables
-    # TODO: make it accept starting solutions
-    foreach(i -> MOI.add_constraint(m, VI(i), DiscreteSet(1:N)), 1:N^2)
-
-    # Add constraints: line, columns; blocks
-    foreach(i -> MOI.add_constraint(m, VOV(map(VI, (i*N+1):((i+1)*N))),
-            MOIAllDifferent(N)), 0:(N-1))
-    foreach(i -> MOI.add_constraint(m, VOV(map(VI, [j * N + i for j in 0:(N-1)])),
-            MOIAllDifferent(N)), 1:N)
-
-    for i in 0:(n-1)
-        for j in 0:(n-1)
-            vars = Vector{Int}()
-            for k in 1:n
-                for l in 0:(n-1)
-                    push!(vars, (j * n + l) * N + i * n + k)
-                end
-            end
-            MOI.add_constraint(m, VOV(map(VI, vars)), MOIAllDifferent(N))
-        end
+    m = CBLS.Optimizer()
+    grid = reshape(MOI.add_variables(m, N^2), N, N)
+    for k in eachindex(grid)
+        digit = isnothing(start) ? 0 : start[k]
+        set = 1 <= digit <= N ? CBLS.DiscreteSet([Int(digit)]) : CBLS.DiscreteSet(1:N)
+        MOI.add_constraint(m, grid[k], set)
     end
 
+    distinct(cells) = MOI.add_constraint(m, MOI.VectorOfVariables(vec(cells)),
+        CBLS.MOIAllDifferent(Int[], N))
+    for i in 1:N
+        distinct(grid[i, :])
+        distinct(grid[:, i])
+    end
+    for i in 1:n:N, j in 1:n:N
+        distinct(grid[i:i+n-1, j:j+n-1])
+    end
     return m
 end
 
-function sudoku(n, start, ::Val{:JuMP})
+function sudoku(n, start, ::Val{:JuMP}; optimizer=CBLS.Optimizer)
     N = n^2
-    m = JuMP.Model(CBLS.Optimizer)
+    m = JuMP.Model(optimizer)
 
     @variable(m, 1 ≤ X[1:N, 1:N] ≤ N, Int)
     if !isnothing(start)
@@ -87,9 +79,57 @@ function sudoku(n, start, ::Val{:JuMP})
     return m, X
 end
 
+function _sudoku_width(n, start, modeler)
+    n isa Integer && !(n isa Bool) && 1 <= n <= isqrt(typemax(Int)) ||
+        throw(ArgumentError("Sudoku requires a positive integer block width"))
+    n = Int(n)
+    N = n^2
+    if start !== nothing
+        # The raw API also accepts a vector in variable order.
+        flat = modeler === :raw && start isa AbstractVector && length(start) == N^2
+        flat || (start isa AbstractMatrix && size(start) == (N, N)) ||
+            throw(DimensionMismatch("Sudoku givens must be an $(N)×$(N) matrix"))
+        Base.require_one_based_indexing(start)
+        for digit in start
+            1 <= digit <= N && !isinteger(digit) &&
+                throw(ArgumentError("Sudoku givens in range must be integers"))
+        end
+    end
+    return n
+end
+
+function _portable_sudoku(n, start, optimizer)
+    N = n^2
+    m = isnothing(optimizer) ? JuMP.Model() : JuMP.Model(optimizer)
+    @variable(m, assigned[1:N, 1:N, 1:N], Bin)
+    @constraint(m, [i in 1:N, j in 1:N], sum(assigned[i, j, digit] for digit in 1:N) == 1)
+    @constraint(m, [i in 1:N, digit in 1:N], sum(assigned[i, j, digit] for j in 1:N) == 1)
+    @constraint(m, [j in 1:N, digit in 1:N], sum(assigned[i, j, digit] for i in 1:N) == 1)
+    @constraint(m, [a in 0:(n - 1), b in 0:(n - 1), digit in 1:N],
+        sum(assigned[a * n + i, b * n + j, digit] for i in 1:n for j in 1:n) == 1)
+    if start !== nothing
+        for i in 1:N, j in 1:N
+            digit = start[i, j]
+            1 <= digit <= N || continue
+            @constraint(m, assigned[i, j, Int(digit)] == 1)
+        end
+    end
+    @expression(m, X[i in 1:N, j in 1:N], sum(digit * assigned[i, j, digit] for digit in 1:N))
+    return m, X
+end
+
 """
-    sudoku(n; start= Dictionary{Int, Int}(), modeler = :JuMP)
-Create a model for the sudoku problem of domain `1:n²` with optional starting values. The `modeler` argument accepts :raw, :MOI, and :JuMP (default), which refer respectively to the solver internal model, the MathOptInterface model, and the JuMP model.
+    sudoku(n; start=nothing, modeler=:JuMP, formulation=:native, optimizer=nothing)
+
+Create a Sudoku with digits `1:n²` and optional givens. The default JuMP
+formulation uses CBLS constraint sets. Select `formulation=:portable` for a
+JuMP model with binary assignments and affine constraints. Its returned grid
+contains expressions for the chosen digits and can be read with `value.(grid)`.
+The portable model can be built without an optimizer. The `modeler` argument
+also accepts `:raw` for a LocalSearchSolvers model and `:MOI` for a CBLS optimizer.
+Both return only the model. Variables follow Julia's column-major order, so
+reshape their values to `(n^2, n^2)` to recover the grid. A given in `1:n²`
+fixes that cell. Zero and other out-of-range values denote empty cells.
 
 ```julia
 # Construct a JuMP model `m` and its associated matrix `grid` for sudoku 9×9
@@ -114,10 +154,20 @@ optimize!(m)
 
 # Retrieve and display the values
 solution = value.(grid)
-display(solution, Val(:sudoku))
+display_sudoku(solution, Val(:sudoku))
 ```
 """
-sudoku(n; start=nothing, modeler=:JuMP) = sudoku(n, start, Val(modeler))
+function sudoku(n; start=nothing, modeler=:JuMP, formulation=:native, optimizer=nothing)
+    n = _sudoku_width(n, start, modeler)
+    if modeler === :JuMP && formulation === :portable
+        return _portable_sudoku(n, start, optimizer)
+    elseif modeler === :JuMP && formulation === :native
+        return sudoku(n, start, Val(:JuMP); optimizer=something(optimizer, CBLS.Optimizer))
+    elseif modeler in (:raw, :MOI) && formulation === :native && isnothing(optimizer)
+        return sudoku(n, start, Val(modeler))
+    end
+    throw(ArgumentError("unknown or incompatible Sudoku modeler, formulation, or optimizer"))
+end
 
 @doc raw"""
 ```julia
@@ -170,8 +220,8 @@ Construct a `SudokuInstance` with the values `X` of a solver as input.
 function SudokuInstance(X::Dictionary)
     n = isqrt(length(X))
     A = zeros(Int, n, n)
-    for (k, v) in enumerate(Base.Iterators.partition(X, n))
-        A[k, :] = v
+    for k in eachindex(A)
+        A[k] = X[k]
     end
     return SudokuInstance(A)
 end
@@ -311,12 +361,12 @@ end
 
 @doc raw"""
 ```julia
-display(io::IO, S::SudokuInstance)
-display(S::SudokuInstance) # default to stdout
+display_sudoku(io::IO, S::SudokuInstance)
+display_sudoku(S::SudokuInstance) # default to stdout
 ```
 Displays an ``n\times n`` SudokuInstance.
 """
-function Base.display(io, S::SudokuInstance)
+function display_sudoku(io::IO, S::SudokuInstance)
     sep_length = isqrt(size(S, 1))
     max_n_digits = maximum((ndigits(i) for i in S))
 
@@ -332,22 +382,23 @@ function Base.display(io, S::SudokuInstance)
 end
 
 """
-    Base.display(S::SudokuInstance)
+    display_sudoku(S::SudokuInstance)
 
-Extends `Base.display` to `SudokuInstance`.
+Display a `SudokuInstance` to `stdout`.
 """
-Base.display(S::SudokuInstance) = display(stdout, S)
-
-"""
-    Base.display(X::Dictionary)
-
-Extends `Base.display` to a sudoku configuration.
-"""
-Base.display(X::Dictionary) = display(SudokuInstance(X))
+display_sudoku(S::SudokuInstance) = display_sudoku(stdout, S)
 
 """
-    Base.display(X, Val(:sudoku))
+    display_sudoku(X::Dictionary)
 
-Extends `Base.display` to a sudoku configuration.
+Display a sudoku configuration from a `Dictionary` of solver values.
 """
-Base.display(X, ::Val{:sudoku}) = display(SudokuInstance(X))
+display_sudoku(X::Dictionary) = display_sudoku(SudokuInstance(X))
+
+"""
+    display_sudoku(X, Val(:sudoku))
+
+Display a sudoku configuration given as a matrix or a `Dictionary` of solver
+values. `Val(:sudoku)` selects the Sudoku rendering.
+"""
+display_sudoku(X::Union{AbstractMatrix,Dictionary}, ::Val{:sudoku}) = display_sudoku(SudokuInstance(X))
