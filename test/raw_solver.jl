@@ -49,9 +49,9 @@ end
         sudoku(3; start = sudoku_instance, modeler = :raw);
         options = Options(print_level = :minimal, iteration = 10000)
     )
-    display(Dictionary(1:length(sudoku_instance), sudoku_instance))
+    display_sudoku(Dictionary(1:length(sudoku_instance), sudoku_instance))
     solve!(s)
-    display(solution(s))
+    display_sudoku(solution(s))
 end
 
 @testset "Raw solver: golomb" begin

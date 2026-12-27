@@ -5,6 +5,7 @@ using JuMP
 using LocalSearchSolvers
 using MathOptInterface
 using Test
+using TestItemRunner
 
 @testset "ConstraintModels.jl" begin
     include("instances.jl")
@@ -12,3 +13,5 @@ using Test
     include("MOI_wrapper.jl")
     include("JuMP.jl")
 end
+
+@run_package_tests
